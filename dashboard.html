@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم | مَدار MADAR</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    * { font-family: 'Cairo', sans-serif; }
+    .font-latin { font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif; }
+    body { background-color: #06080f; color: #f8fafc; }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.75) 0%, rgba(10, 14, 24, 0.9) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- شاشة التحقق من الجلسة (تمنع ظهور اللوحة لغير المسجلين) -->
+  <div id="guard-screen" class="fixed inset-0 z-50 bg-[#06080f] flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 rounded-full border-[3px] border-indigo-500 border-t-transparent animate-spin"></div>
+    <p class="text-xs font-bold text-slate-400">جاري التحقق من حسابك...</p>
+  </div>
+
+  <!-- واجهة لوحة التحكم -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- الشريط العلوي -->
+    <header class="sticky top-0 z-30 bg-[#06080f]/85 backdrop-blur-xl border-b border-white/[0.06]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-md">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <path stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9" />
+              <path stroke-linecap="round" d="M18.5 5.5l-4 4" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-black text-white leading-none">مَدار | لوحة التحكم</h1>
+            <p id="header-store-name" class="text-[11px] font-bold text-emerald-400 mt-0.5">...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a href="index.html" class="hidden sm:inline-block px-3 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-white/[0.05] transition">
+            الصفحة الرئيسية
+          </a>
+          <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-extrabold transition">
+            تسجيل الخروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div class="space-y-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-extrabold">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            حساب Supabase نشط ومحمي
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">
+            مرحبًا بك في <span id="welcome-store" class="text-transparent bg-clip-text bg-gradient-to-l from-emerald-400 to-indigo-400">متجرك</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
+            اكتملت المرحلة الأولى بنجاح: الصفحة التعريفية، نظام الحسابات الحقيقي، وحماية لوحة التحكم جاهزة الآن للعمل عبر <strong class="text-slate-200">68 ولاية</strong>.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.07] text-xs space-y-1.5 min-w-[240px]">
+          <p class="text-slate-400">البريد: <strong id="info-email" class="text-white font-latin" dir="ltr"></strong></p>
+          <p class="text-slate-400">الباقة: <strong class="text-emerald-400">التجربة المجانية (30 طلبية)</strong></p>
+          <p class="text-slate-500 text-[10px] truncate">ID: <span id="info-id" class="font-latin text-indigo-400"></span></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-5 space-y-1.5">
+          <span class="text-[11px] font-extrabold text-indigo-400">المرحلة 2 القادمة</span>
+          <h3 class="text-sm font-extrabold text-white">📦 إدارة الطلبيات السحابية</h3>
+          <p class="text-xs text-slate-400">إنشاء جدول الطلبيات في Supabase مع الولايات الـ 68 كاملة.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 space-y-1.5 opacity-80">
+          <span class="text-[11px] font-extrabold text-slate-400">المرحلة 3</span>
+          <h3 class="text-sm font-extrabold text-white">🛡️ درع الوهميين + واتساب</h3>
+          <p class="text-xs text-slate-400">فحص تلقائي للأرقام المشبوهة وقوالب تأكيد سريعة.</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 space-y-1.5 opacity-80">
+          <span class="text-[11px] font-extrabold text-slate-400">المرحلة 4</span>
+          <h3 class="text-sm font-extrabold text-white">📊 الأرباح الصافية والسيولة</h3>
+          <p class="text-xs text-slate-400">حساب الربح الحقيقي بعد الإعلانات والـ Retour وتتبع شركات التوصيل.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    async function initDashboard() {
+      if (!window.sb) {
+        window.location.replace('auth.html?mode=login');
+        return;
+      }
+
+      const { data: { session } } = await window.sb.auth.getSession();
+      if (!session) {
+        window.location.replace('auth.html?mode=login');
+        return;
+      }
+
+      const user = session.user;
+      const storeName = user.user_metadata?.store_name || 'متجر مَدار';
+
+      document.getElementById('header-store-name').textContent = storeName;
+      document.getElementById('welcome-store').textContent = storeName;
+      document.getElementById('info-email').textContent = user.email;
+      document.getElementById('info-id').textContent = user.id;
+
+      document.getElementById('guard-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+    }
+
+    async function logout() {
+      if (window.sb) {
+        await window.sb.auth.signOut();
+      }
+      window.location.replace('index.html');
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>
