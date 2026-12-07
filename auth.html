@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حسابك في مَدار | MADAR</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <style>
+    * { font-family: 'Cairo', sans-serif; }
+    .font-latin { font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif; }
+    body {
+      background-color: #06080f;
+      background-image: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.22), transparent 55%);
+    }
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.85) 0%, rgba(9, 13, 24, 0.94) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col items-center justify-center p-4 antialiased">
+
+  <!-- بطاقة الدخول والتسجيل -->
+  <div class="w-full max-w-md glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+    <!-- الشعار ورابط العودة -->
+    <div class="flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-md">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9" />
+            <path stroke-linecap="round" d="M18.5 5.5l-4 4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-black text-white leading-none">مَدار</h1>
+          <span class="font-latin text-[10px] font-bold tracking-[0.18em] text-indigo-400">MADAR OS</span>
+        </div>
+      </a>
+      <a href="index.html" class="text-xs font-bold text-slate-400 hover:text-white transition">الرئيسية →</a>
+    </div>
+
+    <!-- التبديل بين تسجيل الدخول وإنشاء حساب -->
+    <div class="grid grid-cols-2 p-1 rounded-2xl bg-black/40 border border-white/[0.06]">
+      <button type="button" id="btn-mode-login" onclick="switchMode('login')" class="py-2.5 rounded-xl text-xs font-extrabold transition">
+        تسجيل الدخول
+      </button>
+      <button type="button" id="btn-mode-signup" onclick="switchMode('signup')" class="py-2.5 rounded-xl text-xs font-extrabold transition">
+        حساب جديد مجانًا
+      </button>
+    </div>
+
+    <!-- رسائل الحالة (خطأ أو نجاح) -->
+    <div id="status-msg" class="hidden p-3.5 rounded-2xl text-xs font-bold leading-relaxed"></div>
+
+    <!-- النموذج -->
+    <form id="auth-form" onsubmit="submitAuth(event)" class="space-y-4">
+      <div id="field-store" class="hidden">
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم المتجر</label>
+        <input type="text" id="input-store" placeholder="مثال: دار الأناقة DZ" class="w-full px-4 py-3 rounded-xl bg-black/35 border border-white/[0.09] text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني</label>
+        <input type="email" id="input-email" required dir="ltr" placeholder="you@store.dz" class="w-full px-4 py-3 rounded-xl bg-black/35 border border-white/[0.09] text-sm text-white text-right placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور</label>
+        <div class="relative">
+          <input type="password" id="input-password" required minlength="6" dir="ltr" placeholder="6 أحرف على الأقل" class="w-full pl-11 pr-4 py-3 rounded-xl bg-black/35 border border-white/[0.09] text-sm text-white text-right placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition" />
+          <button type="button" onclick="togglePass()" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-1" aria-label="إظهار كلمة المرور">
+            👁️
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-emerald-500 hover:opacity-95 disabled:opacity-50 text-white text-sm font-black shadow-lg shadow-indigo-600/25 transition">
+        تسجيل الدخول
+      </button>
+    </form>
+
+    <p class="text-center text-[11px] text-slate-500">
+      بياناتك محمية ومشفّرة عبر قاعدة بيانات Supabase السحابية.
+    </p>
+  </div>
+
+  <script>
+    let mode = 'login';
+
+    function togglePass() {
+      const inp = document.getElementById('input-password');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function showStatus(text, isSuccess = false) {
+      const el = document.getElementById('status-msg');
+      el.textContent = text;
+      el.className = isSuccess
+        ? 'p-3.5 rounded-2xl text-xs font-bold leading-relaxed bg-emerald-500/15 border border-emerald-500/35 text-emerald-300'
+        : 'p-3.5 rounded-2xl text-xs font-bold leading-relaxed bg-rose-500/15 border border-rose-500/35 text-rose-300';
+      el.classList.remove('hidden');
+    }
+
+    function switchMode(newMode) {
+      mode = newMode;
+      document.getElementById('status-msg').classList.add('hidden');
+
+      const btnLogin = document.getElementById('btn-mode-login');
+      const btnSignup = document.getElementById('btn-mode-signup');
+      const fieldStore = document.getElementById('field-store');
+      const inputStore = document.getElementById('input-store');
+      const submitBtn = document.getElementById('submit-btn');
+
+      if (mode === 'signup') {
+        btnSignup.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow';
+        btnLogin.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white';
+        fieldStore.classList.remove('hidden');
+        inputStore.required = true;
+        submitBtn.textContent = 'إنشاء حساب مجاني والانطلاق 🚀';
+      } else {
+        btnLogin.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow';
+        btnSignup.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white';
+        fieldStore.classList.add('hidden');
+        inputStore.required = false;
+        submitBtn.textContent = 'تسجيل الدخول';
+      }
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      document.getElementById('status-msg').classList.add('hidden');
+
+      if (!window.sb) {
+        showStatus('تعذر الاتصال بقاعدة البيانات، تأكد من ملف supabase-config.js.');
+        return;
+      }
+
+      const email = document.getElementById('input-email').value.trim();
+      const password = document.getElementById('input-password').value;
+      const storeName = document.getElementById('input-store').value.trim();
+      const btn = document.getElementById('submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'جاري التحقق...';
+
+      try {
+        if (mode === 'signup') {
+          const { data, error } = await window.sb.auth.signUp({
+            email,
+            password,
+            options: { data: { store_name: storeName } }
+          });
+          if (error) throw error;
+
+          if (data.session) {
+            window.location.replace('dashboard.html');
+          } else {
+            showStatus('تم إنشاء حسابك! افحص بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.', true);
+            switchMode('login');
+          }
+        } else {
+          const { error } = await window.sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          window.location.replace('dashboard.html');
+        }
+      } catch (err) {
+        showStatus(window.madarAuthError(err.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = mode === 'signup' ? 'إنشاء حساب مجاني والانطلاق 🚀' : 'تسجيل الدخول';
+      }
+    }
+
+    (async function init() {
+      const params = new URLSearchParams(window.location.search);
+      switchMode(params.get('mode') === 'signup' ? 'signup' : 'login');
+
+      if (!window.sb) return;
+      const { data: { session } } = await window.sb.auth.getSession();
+      if (session) {
+        window.location.replace('dashboard.html');
+      }
+    })();
+  </script>
+</body>
+</html>
