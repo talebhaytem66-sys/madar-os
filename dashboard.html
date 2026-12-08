@@ -10,7 +10,6 @@
   <script src="supabase-config.js"></script>
   <style>
     body { font-family: 'Cairo', sans-serif; }
-    /* شريط تمرير عصري للوحة Kanban */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
@@ -22,7 +21,7 @@
   <!-- خلفية القائمة الجانبية للهاتف -->
   <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
 
-  <!-- الشريط الجانبي (Sidebar) -->
+  <!-- الشريط الجانبي (Sidebar) بأسلوب SaaS عالمي -->
   <aside id="sidebar" class="fixed lg:static inset-y-0 right-0 z-40 w-64 bg-[#0f1623] border-l border-slate-800/80 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200">
     <!-- الشعار -->
     <div class="h-16 flex items-center justify-between px-5 border-b border-slate-800/80">
@@ -33,40 +32,78 @@
       <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white text-xl">✕</button>
     </div>
 
-    <!-- بطاقة المتجر -->
-    <div class="p-4 border-b border-slate-800/80">
-      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-        <p class="text-[11px] text-slate-400">المتجر النشط</p>
-        <p id="store-name-display" class="text-sm font-bold text-emerald-400 truncate mt-0.5">جاري التحميل...</p>
+    <!-- بطاقة المتجر النشط -->
+    <div class="p-3.5 border-b border-slate-800/80">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold text-slate-500">المتجر النشط</p>
+          <p id="store-name-display" class="text-sm font-extrabold text-white truncate mt-0.5">جاري التحميل...</p>
+        </div>
+        <span id="plan-badge-sidebar" class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">PRO</span>
       </div>
     </div>
 
-    <!-- قائمة الأنظمة الأربعة -->
-    <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
-      <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-        <span>📦</span>
-        <span>إدارة الطلبيات (Kanban)</span>
-      </button>
+    <!-- القائمة المصنّفة -->
+    <nav class="flex-1 p-3 space-y-5 overflow-y-auto">
+      
+      <!-- المجموعة 1: العمليات -->
+      <div>
+        <p class="px-3 mb-2 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">العمليات والتحليلات</p>
+        <div class="space-y-1">
+          <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span>📦</span>
+            <span>إدارة الطلبيات</span>
+          </button>
+          <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+            <span>📊</span>
+            <span>الأرباح والمرتجعات</span>
+          </button>
+        </div>
+      </div>
 
-      <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
-        <span>💬</span>
-        <span>استوديو واتساب</span>
-      </button>
+      <!-- المجموعة 2: الأتمتة والربط -->
+      <div>
+        <p class="px-3 mb-2 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">الأتمتة والربط</p>
+        <div class="space-y-1">
+          <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+            <span>💬</span>
+            <span>استوديو واتساب</span>
+          </button>
+          <button onclick="switchTab('shipping')" id="nav-shipping" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+            <span>🚚</span>
+            <span>شركات التوصيل</span>
+          </button>
+        </div>
+      </div>
 
-      <button onclick="switchTab('shipping')" id="nav-shipping" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
-        <span>🚚</span>
-        <span>شركات التوصيل</span>
-      </button>
+      <!-- المجموعة 3: الإعدادات والاشتراك -->
+      <div>
+        <p class="px-3 mb-2 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">الإدارة والاشتراك</p>
+        <div class="space-y-1">
+          <button onclick="switchTab('billing')" id="nav-billing" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+            <span>💳</span>
+            <span>الباقة والاشتراك</span>
+          </button>
+          <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+            <span>⚙️</span>
+            <span>إعدادات المتجر</span>
+          </button>
+        </div>
+      </div>
 
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
-        <span>📊</span>
-        <span>الأرباح والمرتجعات</span>
-      </button>
     </nav>
 
-    <!-- زر تسجيل الخروج -->
-    <div class="p-4 border-t border-slate-800/80">
-      <button onclick="window.logoutUser()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition">
+    <!-- بطاقة الترقية + تسجيل الخروج -->
+    <div class="p-3.5 border-t border-slate-800/80 space-y-2.5">
+      <div class="bg-gradient-to-br from-emerald-500/15 to-cyan-500/10 border border-emerald-500/25 rounded-xl p-3">
+        <p class="text-xs font-extrabold text-white">تطوير باقتك 🚀</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">افتح الأتمتة الكاملة والطلبيات غير المحدودة.</p>
+        <button onclick="switchTab('billing')" class="mt-2.5 w-full py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+          إدارة الباقة
+        </button>
+      </div>
+
+      <button onclick="window.logoutUser()" class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition">
         <span>تسجيل الخروج</span>
       </button>
     </div>
@@ -80,7 +117,8 @@
         <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-800/80 text-slate-200 hover:bg-slate-700">☰</button>
         <h1 id="page-title" class="text-base sm:text-lg font-extrabold text-white">إدارة الطلبيات (Kanban)</h1>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
+        <button onclick="switchTab('settings')" title="الإعدادات" class="p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 text-slate-300 hover:text-white transition text-sm">⚙️</button>
         <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           متصل بـ Supabase
@@ -88,35 +126,31 @@
       </div>
     </header>
 
-    <!-- حاويات الأنظمة الأربعة -->
+    <!-- حاويات الأنظمة والإعدادات -->
     <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
       
-      <!-- النظام 1: إدارة الطلبيات -->
       <section id="view-orders" class="tab-view">
-        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
-          <p class="text-slate-400 text-sm">جاري تجهيز نظام إدارة الطلبيات (Kanban)...</p>
-        </div>
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">جاري تحميل نظام الطلبيات...</div>
       </section>
 
-      <!-- النظام 2: استوديو واتساب -->
       <section id="view-whatsapp" class="tab-view hidden">
-        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
-          <p class="text-slate-400 text-sm">جاري تجهيز استوديو قوالب واتساب...</p>
-        </div>
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">جاري تحميل استوديو واتساب...</div>
       </section>
 
-      <!-- النظام 3: شركات التوصيل -->
       <section id="view-shipping" class="tab-view hidden">
-        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
-          <p class="text-slate-400 text-sm">جاري تجهيز نظام ربط شركات التوصيل الجزائرية...</p>
-        </div>
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">جاري تحميل نظام التوصيل...</div>
       </section>
 
-      <!-- النظام 4: الأرباح والمرتجعات -->
       <section id="view-analytics" class="tab-view hidden">
-        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
-          <p class="text-slate-400 text-sm">جاري تجهيز نظام التحليلات المالية والمرتجعات...</p>
-        </div>
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">جاري تحميل التحليلات المالية...</div>
+      </section>
+
+      <section id="view-billing" class="tab-view hidden">
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">جاري تحميل صفحة الباقات والاشتراك...</div>
+      </section>
+
+      <section id="view-settings" class="tab-view hidden">
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">جاري تحميل إعدادات المتجر...</div>
       </section>
 
     </main>
@@ -125,72 +159,4 @@
   <!-- منطق التنقل والتهيئة الرئيسي -->
   <script>
     window.currentUser = null;
-
-    const tabTitles = {
-      orders: 'إدارة الطلبيات (Kanban)',
-      whatsapp: 'استوديو قوالب واتساب',
-      shipping: 'ربط شركات التوصيل الجزائرية',
-      analytics: 'التحليلات المالية والمرتجعات'
-    };
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const overlay = document.getElementById('sidebar-overlay');
-      sidebar.classList.toggle('translate-x-full');
-      overlay.classList.toggle('hidden');
-    }
-
-    function switchTab(tabName) {
-      // إخفاء جميع الأقسام
-      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`view-${tabName}`).classList.remove('hidden');
-
-      // تحديث عنوان الصفحة
-      document.getElementById('page-title').textContent = tabTitles[tabName];
-
-      // تحديث تصميم الأزرار
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent';
-      });
-      const activeBtn = document.getElementById(`nav-${tabName}`);
-      activeBtn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-
-      // إغلاق القائمة في الهاتف بعد الاختيار
-      if (window.innerWidth < 1024) {
-        const sidebar = document.getElementById('sidebar');
-        if (!sidebar.classList.contains('translate-x-full')) toggleSidebar();
-      }
-
-      // استدعاء دالة التحديث الخاصة بالنظام إذا كانت محمّلة
-      if (tabName === 'orders' && window.initOrdersModule) window.initOrdersModule();
-      if (tabName === 'whatsapp' && window.initWhatsappModule) window.initWhatsappModule();
-      if (tabName === 'shipping' && window.initShippingModule) window.initShippingModule();
-      if (tabName === 'analytics' && window.initAnalyticsModule) window.initAnalyticsModule();
-    }
-
-    // التحقق من الجلسة وجلب اسم المتجر عند فتح اللوحة
-    (async function bootDashboard() {
-      const user = await window.requireAuth();
-      if (!user) return;
-      window.currentUser = user;
-
-      const { data: profile } = await window.supabaseClient
-        .from('profiles')
-        .select('store_name')
-        .eq('id', user.id)
-        .single();
-
-      document.getElementById('store-name-display').textContent = profile?.store_name || 'متجر مدار';
-
-      // تشغيل النظام الأول تلقائياً إذا كان ملفه موجوداً
-      if (window.initOrdersModule) window.initOrdersModule();
-    })();
-  </script>
-
-  <!-- ملفات الأنظمة الأربعة المستقلة (سننشئها واحداً تلو الآخر) -->
-  <script src="orders.js"></script>
-  <script src="whatsapp.js"></script>
-  <script src="shipping.js"></script>
-  <script src="analytics.js"></script>
-</body>
-</html>
+    window.userProfile = null;
