@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
   if (!serviceKey) {
-    return res.status(500).json({ error: 'Missing SUPABASE_SERVICE_ROLE_KEY in Vercel' });
+    return res.status(500).json({ error: 'Missing SUPABASE_SERVICE_ROLE_KEY' });
   }
 
   try {
@@ -40,23 +40,23 @@ export default async function handler(req, res) {
       headers: {
         'Content-Type': 'application/json',
         'apikey': serviceKey,
-        'Prefer': 'return=representation'
+        'Authorization': `Bearer ${serviceKey}`,
+        'Prefer': 'return=minimal'
       },
       body: JSON.stringify(newOrder)
     });
 
-    const text = await response.text();
     if (!response.ok) {
+      const text = await response.text();
       return res.status(response.status).json({
         error: 'Supabase error',
         details: text
       });
     }
 
-    const inserted = JSON.parse(text);
     return res.status(200).json({
       success: true,
-      order_id: inserted[0]?.id
+      message: 'Order created successfully'
     });
   } catch (err) {
     return res.status(500).json({
