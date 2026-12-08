@@ -160,3 +160,76 @@
   <script>
     window.currentUser = null;
     window.userProfile = null;
+
+    const tabTitles = {
+      orders: 'إدارة الطلبيات (Kanban)',
+      whatsapp: 'استوديو قوالب واتساب',
+      shipping: 'ربط شركات التوصيل الجزائرية',
+      analytics: 'التحليلات المالية والمرتجعات',
+      billing: 'الباقة والاشتراك',
+      settings: 'إعدادات المتجر والأتمتة'
+    };
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('translate-x-full');
+      overlay.classList.toggle('hidden');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      document.getElementById('page-title').textContent = tabTitles[tabName] || 'لوحة التحكم';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent';
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+      }
+
+      if (window.innerWidth < 1024) {
+        const sidebar = document.getElementById('sidebar');
+        if (!sidebar.classList.contains('translate-x-full')) toggleSidebar();
+      }
+
+      if (tabName === 'orders' && window.initOrdersModule) window.initOrdersModule();
+      if (tabName === 'whatsapp' && window.initWhatsappModule) window.initWhatsappModule();
+      if (tabName === 'shipping' && window.initShippingModule) window.initShippingModule();
+      if (tabName === 'analytics' && window.initAnalyticsModule) window.initAnalyticsModule();
+      if (tabName === 'billing' && window.initBillingModule) window.initBillingModule();
+      if (tabName === 'settings' && window.initSettingsModule) window.initSettingsModule();
+    }
+
+    (async function bootDashboard() {
+      const user = await window.requireAuth();
+      if (!user) return;
+      window.currentUser = user;
+
+      const { data: profile } = await window.supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      window.userProfile = profile || { store_name: 'متجر مدار', plan: 'starter' };
+      document.getElementById('store-name-display').textContent = window.userProfile.store_name || 'متجر مدار';
+      document.getElementById('plan-badge-sidebar').textContent = (window.userProfile.plan || 'PRO').toUpperCase();
+
+      if (window.initOrdersModule) window.initOrdersModule();
+    })();
+  </script>
+
+  <!-- ملفات الأنظمة والإعدادات -->
+  <script src="orders.js"></script>
+  <script src="whatsapp.js"></script>
+  <script src="shipping.js"></script>
+  <script src="analytics.js"></script>
+  <script src="billing.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>
