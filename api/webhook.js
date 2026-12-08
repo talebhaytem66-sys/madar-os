@@ -9,15 +9,11 @@ export default async function handler(req, res) {
   const { uid } = req.query;
   if (!uid) return res.status(400).json({ error: 'Missing uid' });
 
-  const rawUrl = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseUrl = 'https://cvlgcvbealcmhatmbshw.supabase.co';
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
-  if (!rawUrl || !serviceKey) {
-    return res.status(500).json({
-      error: 'Missing env vars',
-      hasUrl: Boolean(rawUrl),
-      hasKey: Boolean(serviceKey)
-    });
+  if (!serviceKey) {
+    return res.status(500).json({ error: 'Missing SUPABASE_SERVICE_ROLE_KEY in Vercel' });
   }
 
   try {
@@ -39,8 +35,7 @@ export default async function handler(req, res) {
       status: 'new'
     };
 
-    const endpoint = `${rawUrl}/rest/v1/orders`;
-    const response = await fetch(endpoint, {
+    const response = await fetch(`${supabaseUrl}/rest/v1/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -54,8 +49,7 @@ export default async function handler(req, res) {
     const text = await response.text();
     if (!response.ok) {
       return res.status(response.status).json({
-        error: 'Supabase rejected request',
-        endpoint,
+        error: 'Supabase error',
         details: text
       });
     }
@@ -67,9 +61,8 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     return res.status(500).json({
-      error: 'Webhook fetch error',
-      message: err.message,
-      cause: err.cause ? String(err.cause) : null
+      error: 'Server error',
+      message: err.message
     });
   }
 }
