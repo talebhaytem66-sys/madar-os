@@ -40,7 +40,6 @@ export default async function handler(req, res) {
       headers: {
         'Content-Type': 'application/json',
         'apikey': serviceKey,
-        'Authorization': `Bearer ${serviceKey}`,
         'Prefer': 'return=representation'
       },
       body: JSON.stringify(newOrder)
