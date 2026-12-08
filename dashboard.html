@@ -1,1172 +1,196 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>مَدار | MADAR OS</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مدار OS | لوحة التحكم</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-
   <style>
-    :root {
-      --bg-page: #f4f7f6;
-      --bg-card: #ffffff;
-      --bg-soft: #eef2f5;
-      --bg-col: #edf2f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border-col: #e2e8f0;
-      --input-bg: #f8fafc;
-    }
-    [data-theme="dark"] {
-      --bg-page: #06080f;
-      --bg-card: #0e1422;
-      --bg-soft: #151d30;
-      --bg-col: #0a0f1c;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border-col: rgba(255,255,255,0.08);
-      --input-bg: #070b14;
-    }
-
-    * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
-    .font-latin { font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif; }
-
-    body { background-color: var(--bg-page); color: var(--text-main); transition: background-color 0.2s, color 0.2s; }
-    .card { background-color: var(--bg-card); border: 1px solid var(--border-col); }
-    .soft-box { background-color: var(--bg-soft); border: 1px solid var(--border-col); }
-    .kanban-col { background-color: var(--bg-col); border: 1px solid var(--border-col); }
-    .field {
-      background-color: var(--input-bg);
-      border: 1px solid var(--border-col);
-      color: var(--text-main);
-    }
-    .field:focus { border-color: #10b981; outline: none; }
-    .text-muted { color: var(--text-muted); }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Switch toggle */
-    .switch-track { width: 42px; height: 24px; border-radius: 999px; transition: background 0.2s; position: relative; cursor: pointer; }
-    .switch-thumb { width: 18px; height: 18px; border-radius: 999px; background: #fff; position: absolute; top: 3px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
-    .switch-on { background: #10b981; }
-    .switch-off { background: #94a3b8; }
-    .switch-on .switch-thumb { transform: translateX(-21px); }
-    .switch-off .switch-thumb { transform: translateX(-3px); }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade { animation: fadeUp 0.2s ease-out forwards; }
+    body { font-family: 'Cairo', sans-serif; }
+    /* شريط تمرير عصري للوحة Kanban */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #10b981; }
   </style>
 </head>
-<body class="min-h-screen antialiased overflow-x-hidden">
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex overflow-x-hidden">
 
-  <!-- إشعارات فورية -->
-  <div id="toast-container" class="fixed top-4 left-4 right-4 sm:left-6 sm:right-auto z-[100] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+  <!-- خلفية القائمة الجانبية للهاتف -->
+  <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
 
-  <!-- شاشة التحميل -->
-  <div id="guard-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3" style="background: var(--bg-page);">
-    <div class="w-10 h-10 rounded-full border-[3px] border-emerald-500 border-t-transparent animate-spin"></div>
-    <p class="text-xs font-bold text-muted">جاري تحميل نظام مَدار...</p>
-  </div>
-
-  <!-- الهيكل الرئيسي -->
-  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
-
-    <!-- ==================== القائمة الجانبية (للحاسوب) ==================== -->
-    <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 card border-l border-t-0 border-b-0 border-r-0 sticky top-0 h-screen p-4 justify-between">
-      <div class="space-y-6">
-        <div class="flex items-center gap-2.5 px-2">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3" />
-              <path stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9" />
-              <path stroke-linecap="round" d="M18.5 5.5l-4 4" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <h1 class="text-sm font-black leading-none">مَدار | MADAR</h1>
-            <p id="side-store-name" class="text-[11px] font-bold text-emerald-500 mt-1 truncate">...</p>
-          </div>
-        </div>
-
-        <nav class="space-y-1" id="desktop-nav"></nav>
-      </div>
-
-      <div class="space-y-3">
-        <div class="soft-box rounded-2xl p-3 text-xs space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-muted">الباقة المجانية</span>
-            <span id="plan-counter-side" class="font-latin font-extrabold text-emerald-500">0 / 30</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-black/10 overflow-hidden">
-            <div id="plan-bar-side" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
-          </div>
-        </div>
-        <button onclick="logout()" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-extrabold transition">
-          تسجيل الخروج
-        </button>
-      </div>
-    </aside>
-
-    <!-- ==================== منطقة العمل الرئيسية ==================== -->
-    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-6">
-
-      <!-- الشريط العلوي -->
-      <header class="sticky top-0 z-30 card border-t-0 border-x-0 px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="lg:hidden w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3" />
-              <path stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <h2 id="page-title" class="text-sm sm:text-base font-black truncate">لوحة الطلبيات</h2>
-            <p id="header-store-name" class="lg:hidden text-[10px] font-bold text-emerald-500 truncate">...</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- مفتاح التأكيد التلقائي -->
-          <button onclick="toggleAutoConfirm()" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl soft-box text-xs font-extrabold">
-            <span id="auto-confirm-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span id="auto-confirm-label">تأكيد تلقائي: ON</span>
-          </button>
-
-          <!-- تبديل الوضع الفاتح/الداكن -->
-          <button onclick="toggleTheme()" id="theme-btn" class="p-2 rounded-xl soft-box text-sm" title="تبديل المظهر">🌙</button>
-
-          <!-- إضافة طلبية -->
-          <button onclick="openOrderModal()" class="px-3 sm:px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-md shadow-emerald-500/20 transition flex items-center gap-1">
-            <span>+</span>
-            <span>طلبية</span>
-          </button>
-
-          <!-- خروج على الهاتف -->
-          <button onclick="logout()" class="lg:hidden p-2 rounded-xl bg-rose-500/10 text-rose-500" title="خروج">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- محتوى الأقسام -->
-      <main class="flex-1 p-3 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
-
-        <!-- ==================== القسم 1: الطلبيات (Kanban) ==================== -->
-        <section id="view-orders" class="space-y-4 animate-fade">
-          <!-- شريط البحث والتحكم السريع -->
-          <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-            <div class="relative flex-1">
-              <input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="ابحث بالاسم، الهاتف، الولاية، المصدر..." class="field w-full pr-4 pl-4 py-2.5 rounded-xl text-xs sm:text-sm" />
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="toggleAutoConfirm()" class="sm:hidden flex-1 py-2 px-3 rounded-xl soft-box text-[11px] font-extrabold flex items-center justify-center gap-1.5">
-                <span id="auto-confirm-dot-mob" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span id="auto-confirm-label-mob">تأكيد تلقائي: ON</span>
-              </button>
-              <button onclick="fetchAllData(true)" class="px-3.5 py-2.5 rounded-xl soft-box text-xs font-extrabold hover:opacity-85 transition">
-                🔄 تحديث
-              </button>
-            </div>
-          </div>
-
-          <!-- فلاتر سريعة للهاتف -->
-          <div id="mobile-status-tabs" class="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-          <!-- لوحة Kanban بأربعة أعمدة -->
-          <div id="kanban-board" class="grid grid-cols-1 lg:grid-cols-4 gap-3.5 items-start"></div>
-        </section>
-
-        <!-- ==================== القسم 2: قوالب واتساب + معاينة حية ==================== -->
-        <section id="view-templates" class="hidden space-y-4 animate-fade">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- المحرر -->
-            <div class="lg:col-span-7 card rounded-2xl p-4 sm:p-5 space-y-4">
-              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="template-tabs"></div>
-
-              <div>
-                <div class="flex items-center justify-between mb-1.5">
-                  <label class="text-xs font-extrabold">نص الرسالة</label>
-                  <span class="text-[10px] font-bold text-muted">اضغط على المتغير لإدراجه</span>
-                </div>
-                <div class="flex flex-wrap gap-1.5 mb-2">
-                  <button type="button" onclick="insertVar('{الاسم}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">{الاسم}</button>
-                  <button type="button" onclick="insertVar('{المنتوج}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">{المنتوج}</button>
-                  <button type="button" onclick="insertVar('{الثمن}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">{الثمن}</button>
-                  <button type="button" onclick="insertVar('{الولاية}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">{الولاية}</button>
-                  <button type="button" onclick="insertVar('{التتبع}')" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">{التتبع}</button>
-                </div>
-                <textarea id="tpl-body" rows="5" oninput="updateWaPreview()" class="field w-full p-3 rounded-xl text-xs sm:text-sm leading-relaxed"></textarea>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <label class="block text-[11px] font-bold text-muted mb-1">الزر التفاعلي 1</label>
-                  <input type="text" id="tpl-btn1" oninput="updateWaPreview()" placeholder="مثال: ✅ تأكيد الطلبية" class="field w-full px-3 py-2 rounded-xl text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-muted mb-1">الزر التفاعلي 2</label>
-                  <input type="text" id="tpl-btn2" oninput="updateWaPreview()" placeholder="مثال: 📅 أجّل لغدوة" class="field w-full px-3 py-2 rounded-xl text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-muted mb-1">الزر التفاعلي 3</label>
-                  <input type="text" id="tpl-btn3" oninput="updateWaPreview()" placeholder="اختياري" class="field w-full px-3 py-2 rounded-xl text-xs" />
-                </div>
-              </div>
-
-              <button onclick="saveCurrentTemplate()" id="save-tpl-btn" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shadow-md transition">
-                حفظ القالب في السحابة ✓
-              </button>
-            </div>
-
-            <!-- معاينة حية لشاشة الهاتف (WhatsApp Preview) -->
-            <div class="lg:col-span-5 flex justify-center">
-              <div class="w-full max-w-[330px] rounded-[32px] border-[6px] border-slate-800 bg-[#efeae2] shadow-2xl overflow-hidden text-slate-900">
-                <div class="bg-[#075e54] text-white px-4 py-3 flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-full bg-emerald-400 text-slate-950 font-black flex items-center justify-center text-xs">م</div>
-                  <div class="min-w-0">
-                    <p id="wa-preview-store" class="text-xs font-extrabold truncate">متجر مَدار</p>
-                    <p class="text-[10px] text-emerald-200">حساب تجاري رسمي • متصل</p>
-                  </div>
-                </div>
-                <div class="p-3.5 min-h-[280px] flex flex-col justify-end space-y-2" style="background-image: radial-gradient(rgba(0,0,0,0.06) 1px, transparent 1px); background-size: 14px 14px;">
-                  <div class="bg-white rounded-2xl rounded-tr-sm p-3 shadow-sm text-xs leading-relaxed whitespace-pre-line" id="wa-preview-text"></div>
-                  <div id="wa-preview-buttons" class="space-y-1.5"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== القسم 3: شركات التوصيل (Carriers) ==================== -->
-        <section id="view-carriers" class="hidden space-y-4 animate-fade">
-          <div class="card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-black">الإرسال التلقائي لشركة التوصيل (Auto-Assign)</h3>
-              <p class="text-xs text-muted mt-0.5">بمجرد تأكيد الطلبية، تُرسل تلقائيًا إلى شركة التوصيل الافتراضية لاستخراج رقم التتبع.</p>
-            </div>
-            <div onclick="toggleAutoAssign()" id="switch-auto-assign" class="switch-track switch-off shrink-0">
-              <div class="switch-thumb"></div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="carrier-cards"></div>
-
-          <form onsubmit="saveCarrierSettings(event)" class="card rounded-2xl p-4 sm:p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-black">مفاتيح الربط (API Credentials) — <span id="selected-carrier-label" class="text-emerald-500">Yalidine</span></h3>
-              <span class="text-[11px] font-bold text-muted">تُحفظ مشفرة لحسابك فقط</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-muted mb-1">API ID</label>
-                <input type="text" id="set-carrier-id" dir="ltr" placeholder="أدخل API ID من لوحة شركة التوصيل" class="field w-full px-3.5 py-2.5 rounded-xl text-xs font-latin text-right" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-muted mb-1">API Token</label>
-                <input type="password" id="set-carrier-token" dir="ltr" placeholder="أدخل API Token السري" class="field w-full px-3.5 py-2.5 rounded-xl text-xs font-latin text-right" />
-              </div>
-            </div>
-            <button type="submit" id="save-carrier-btn" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition">
-              حفظ إعدادات التوصيل ✓
-            </button>
-          </form>
-        </section>
-
-        <!-- ==================== القسم 4: الإحصائيات والـ Retour حسب الولاية ==================== -->
-        <section id="view-stats" class="hidden space-y-4 animate-fade">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="card rounded-2xl p-4 space-y-1">
-              <p class="text-[11px] font-bold text-muted">إجمالي الطلبيات</p>
-              <p id="kpi-total-orders" class="text-2xl font-black">0</p>
-              <p id="kpi-active-sub" class="text-[10px] font-bold text-indigo-500">0 قيد المتابعة</p>
-            </div>
-            <div class="card rounded-2xl p-4 space-y-1">
-              <p class="text-[11px] font-bold text-muted">الربح الصافي</p>
-              <p id="kpi-net-profit" class="text-2xl font-black text-emerald-500">0 دج</p>
-              <p class="text-[10px] font-bold text-muted">بعد السلعة والتوصيل</p>
-            </div>
-            <div class="card rounded-2xl p-4 space-y-1">
-              <p class="text-[11px] font-bold text-muted">نسبة التسليم</p>
-              <p id="kpi-delivery-rate" class="text-2xl font-black text-sky-500">0%</p>
-              <p id="kpi-delivered-sub" class="text-[10px] font-bold text-muted">0 مُسلّمة</p>
-            </div>
-            <div class="card rounded-2xl p-4 space-y-1">
-              <p class="text-[11px] font-bold text-muted">المرتجعات (Retour)</p>
-              <p id="kpi-retour-count" class="text-2xl font-black text-rose-500">0</p>
-              <p id="kpi-retour-sub" class="text-[10px] font-bold text-muted">خسائر شحن: 0 دج</p>
-            </div>
-          </div>
-
-          <!-- مخطط نسبة الـ Retour حسب الولاية -->
-          <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-black">📊 تحليل الـ Retour والطلبيات حسب الولاية</h3>
-              <span class="text-[11px] font-bold text-muted">تحديث فوري</span>
-            </div>
-            <div id="wilaya-chart" class="space-y-2.5"></div>
-          </div>
-
-          <!-- جدول تاريخ الطلبيات -->
-          <div class="card rounded-2xl p-4 sm:p-5 space-y-3 overflow-hidden">
-            <h3 class="text-sm font-black">📋 سجل الطلبيات</h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-right min-w-[600px]">
-                <thead>
-                  <tr class="text-muted border-b" style="border-color: var(--border-col);">
-                    <th class="py-2.5 px-2">الكود</th>
-                    <th class="py-2.5 px-2">الزبون</th>
-                    <th class="py-2.5 px-2">الولاية</th>
-                    <th class="py-2.5 px-2">المصدر</th>
-                    <th class="py-2.5 px-2">السعر</th>
-                    <th class="py-2.5 px-2">الحالة</th>
-                  </tr>
-                </thead>
-                <tbody id="history-table-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== القسم 5: الإعدادات والربط التلقائي (Webhooks + WhatsApp) ==================== -->
-        <section id="view-settings" class="hidden space-y-4 animate-fade">
-          <!-- رابط الاستقبال التلقائي Webhook -->
-          <div class="card rounded-2xl p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-black">🔗 رابط استقبال الطلبيات التلقائي (Webhook URL)</h3>
-                <p class="text-xs text-muted mt-0.5">انسخ هذا الرابط وضعه في متجرك (YouCan / Shopify / WooCommerce / Google Sheets) لتنزل الطلبيات فورًا في مَدار.</p>
-              </div>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input type="text" id="webhook-url-input" readonly dir="ltr" class="field flex-1 px-3.5 py-2.5 rounded-xl text-xs font-latin text-left" />
-              <button type="button" onclick="copyWebhook()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black shrink-0">
-                نسخ الرابط 📋
-              </button>
-            </div>
-          </div>
-
-          <!-- إعدادات WhatsApp Cloud API -->
-          <form onsubmit="saveWaSettings(event)" class="card rounded-2xl p-4 sm:p-5 space-y-4">
-            <div>
-              <h3 class="text-sm font-black">💬 ربط WhatsApp Cloud API (للإرسال التلقائي بالأزرار)</h3>
-              <p class="text-xs text-muted mt-0.5">أدخل مفاتيح تطبيق Meta الخاص بمتجرك لتفعيل التأكيد التلقائي بدون تدخل يدوي.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-muted mb-1">Phone Number ID</label>
-                <input type="text" id="set-wa-phone-id" dir="ltr" placeholder="مثال: 109283746512345" class="field w-full px-3.5 py-2.5 rounded-xl text-xs font-latin text-right" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-muted mb-1">Permanent Access Token</label>
-                <input type="password" id="set-wa-token" dir="ltr" placeholder="EAAG..." class="field w-full px-3.5 py-2.5 rounded-xl text-xs font-latin text-right" />
-              </div>
-            </div>
-            <button type="submit" id="save-wa-btn" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition">
-              حفظ مفاتيح واتساب ✓
-            </button>
-          </form>
-
-          <!-- معلومات الحساب والباقة -->
-          <div class="card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div class="space-y-1">
-              <p class="font-bold">البريد المسجل: <span id="settings-email" class="font-latin text-emerald-500"></span></p>
-              <p class="text-muted">الاستهلاك المجاني: <strong id="plan-counter-settings" class="text-emerald-500 font-latin">0 / 30</strong> طلبية</p>
-            </div>
-            <span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-500 font-extrabold text-center">حساب SaaS نشط ومحمي</span>
-          </div>
-        </section>
-
-      </main>
-    </div>
-
-    <!-- ==================== شريط التنقل السفلي (للهاتف) ==================== -->
-    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 card border-b-0 border-x-0 grid grid-cols-5 h-16 px-1"></nav>
-  </div>
-
-  <!-- ==================== نافذة إضافة / تعديل طلبية ==================== -->
-  <div id="order-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto">
-    <div class="w-full sm:max-w-lg card rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-fade max-h-[92vh] flex flex-col">
-      <div class="px-5 py-4 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-col);">
-        <div>
-          <h2 id="modal-title" class="text-base font-black">إضافة طلبية جديدة</h2>
-          <p class="text-[11px] text-muted">تُحفظ فورًا في السحابة</p>
-        </div>
-        <button type="button" onclick="closeOrderModal()" class="p-2 rounded-xl soft-box text-muted">✕</button>
-      </div>
-
-      <form id="order-form" onsubmit="saveOrder(event)" class="p-5 space-y-3.5 overflow-y-auto">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">اسم الزبون *</label>
-            <input type="text" id="f-customer" required placeholder="مثال: أمين بن علي" class="field w-full px-3.5 py-2.5 rounded-xl text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">رقم الهاتف *</label>
-            <input type="tel" id="f-phone" required dir="ltr" placeholder="05 / 06 / 07 ..." class="field w-full px-3.5 py-2.5 rounded-xl text-sm text-right font-latin" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">الولاية (68 ولاية) *</label>
-            <select id="f-wilaya" required class="field w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">مصدر الطلبية</label>
-            <select id="f-source" class="field w-full px-3.5 py-2.5 rounded-xl text-sm">
-              <option value="Manual">إدخال يدوي</option>
-              <option value="YouCan">YouCan</option>
-              <option value="Shopify">Shopify</option>
-              <option value="WooCommerce">WooCommerce</option>
-              <option value="Google Sheets">Google Sheets</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">اسم المنتج *</label>
-            <input type="text" id="f-product" required placeholder="مثال: عطر فاخر 100مل" class="field w-full px-3.5 py-2.5 rounded-xl text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">نوع التوصيل والشركة</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <select id="f-delivery-type" class="field px-2 py-2.5 rounded-xl text-xs">
-                <option value="home">🏠 منزل</option>
-                <option value="stopdesk">🏢 مكتب</option>
-              </select>
-              <select id="f-carrier" class="field px-2 py-2.5 rounded-xl text-xs">
-                <option value="Yalidine">Yalidine</option>
-                <option value="ZR Express">ZR Express</option>
-                <option value="Guepex">Guepex</option>
-                <option value="Maystro">Maystro</option>
-                <option value="Ecotrack">Ecotrack</option>
-                <option value="Anderson">Anderson</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-[11px] font-bold text-muted mb-1">سعر البيع (دج)*</label>
-            <input type="number" id="f-price" required min="0" value="3500" class="field w-full px-3 py-2.5 rounded-xl text-sm font-latin" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-muted mb-1">تكلفة السلعة</label>
-            <input type="number" id="f-cost" min="0" value="1500" class="field w-full px-3 py-2.5 rounded-xl text-sm font-latin" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-muted mb-1">سعر التوصيل</label>
-            <input type="number" id="f-delivery-fee" min="0" value="600" class="field w-full px-3 py-2.5 rounded-xl text-sm font-latin" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">رقم التتبع</label>
-            <input type="text" id="f-tracking" dir="ltr" placeholder="YAL-2026-..." class="field w-full px-3.5 py-2.5 rounded-xl text-sm text-right font-latin" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">ملاحظة</label>
-            <input type="text" id="f-notes" placeholder="وقت الاتصال، اللون..." class="field w-full px-3.5 py-2.5 rounded-xl text-sm" />
-          </div>
-        </div>
-
-        <div class="pt-2 flex items-center gap-2.5">
-          <button type="button" onclick="closeOrderModal()" class="flex-1 py-3 rounded-xl soft-box text-xs font-bold">إلغاء</button>
-          <button type="submit" id="save-order-btn" class="flex-[2] py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-black text-white shadow-md">حفظ الطلبية</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== نافذة تأكيد الحذف ==================== -->
-  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
-    <div class="w-full max-w-sm card rounded-3xl p-6 text-center space-y-4 animate-fade">
-      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 flex items-center justify-center text-2xl">🗑️</div>
-      <div>
-        <h3 class="text-base font-black">حذف الطلبية نهائيًا؟</h3>
-        <p class="text-xs text-muted mt-1">لن يمكنك استرجاع هذه الطلبية بعد حذفها.</p>
-      </div>
+  <!-- الشريط الجانبي (Sidebar) -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 right-0 z-40 w-64 bg-[#0f1623] border-l border-slate-800/80 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <!-- الشعار -->
+    <div class="h-16 flex items-center justify-between px-5 border-b border-slate-800/80">
       <div class="flex items-center gap-2.5">
-        <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl soft-box text-xs font-bold">إلغاء</button>
-        <button id="confirm-delete-btn" onclick="confirmDeleteOrder()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-black text-white">نعم، احذف</button>
+        <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-slate-950 font-extrabold text-base">M</span>
+        <span class="text-lg font-extrabold tracking-tight text-white">MADAR <span class="text-emerald-400">OS</span></span>
+      </div>
+      <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white text-xl">✕</button>
+    </div>
+
+    <!-- بطاقة المتجر -->
+    <div class="p-4 border-b border-slate-800/80">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+        <p class="text-[11px] text-slate-400">المتجر النشط</p>
+        <p id="store-name-display" class="text-sm font-bold text-emerald-400 truncate mt-0.5">جاري التحميل...</p>
       </div>
     </div>
+
+    <!-- قائمة الأنظمة الأربعة -->
+    <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
+      <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        <span>📦</span>
+        <span>إدارة الطلبيات (Kanban)</span>
+      </button>
+
+      <button onclick="switchTab('whatsapp')" id="nav-whatsapp" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+        <span>💬</span>
+        <span>استوديو واتساب</span>
+      </button>
+
+      <button onclick="switchTab('shipping')" id="nav-shipping" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+        <span>🚚</span>
+        <span>شركات التوصيل</span>
+      </button>
+
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent">
+        <span>📊</span>
+        <span>الأرباح والمرتجعات</span>
+      </button>
+    </nav>
+
+    <!-- زر تسجيل الخروج -->
+    <div class="p-4 border-t border-slate-800/80">
+      <button onclick="window.logoutUser()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition">
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- المحتوى الرئيسي -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- الشريط العلوي (Topbar) -->
+    <header class="h-16 bg-[#0f1623]/80 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-800/80 text-slate-200 hover:bg-slate-700">☰</button>
+        <h1 id="page-title" class="text-base sm:text-lg font-extrabold text-white">إدارة الطلبيات (Kanban)</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          متصل بـ Supabase
+        </span>
+      </div>
+    </header>
+
+    <!-- حاويات الأنظمة الأربعة -->
+    <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
+      
+      <!-- النظام 1: إدارة الطلبيات -->
+      <section id="view-orders" class="tab-view">
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
+          <p class="text-slate-400 text-sm">جاري تجهيز نظام إدارة الطلبيات (Kanban)...</p>
+        </div>
+      </section>
+
+      <!-- النظام 2: استوديو واتساب -->
+      <section id="view-whatsapp" class="tab-view hidden">
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
+          <p class="text-slate-400 text-sm">جاري تجهيز استوديو قوالب واتساب...</p>
+        </div>
+      </section>
+
+      <!-- النظام 3: شركات التوصيل -->
+      <section id="view-shipping" class="tab-view hidden">
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
+          <p class="text-slate-400 text-sm">جاري تجهيز نظام ربط شركات التوصيل الجزائرية...</p>
+        </div>
+      </section>
+
+      <!-- النظام 4: الأرباح والمرتجعات -->
+      <section id="view-analytics" class="tab-view hidden">
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 text-center">
+          <p class="text-slate-400 text-sm">جاري تجهيز نظام التحليلات المالية والمرتجعات...</p>
+        </div>
+      </section>
+
+    </main>
   </div>
 
+  <!-- منطق التنقل والتهيئة الرئيسي -->
   <script>
-    const WILAYAS_68 = [
-      '01 - أدرار','02 - الشلف','03 - الأغواط','04 - أم البواقي','05 - باتنة',
-      '06 - بجاية','07 - بسكرة','08 - بشار','09 - البليدة','10 - البويرة',
-      '11 - تمنراست','12 - تبسة','13 - تلمسان','14 - تيارت','15 - تيزي وزو',
-      '16 - الجزائر','17 - الجلفة','18 - جيجل','19 - سطيف','20 - سعيدة',
-      '21 - سكيكدة','22 - سيدي بلعباس','23 - عنابة','24 - قالمة','25 - قسنطينة',
-      '26 - المدية','27 - مستغانم','28 - المسيلة','29 - معسكر','30 - ورقلة',
-      '31 - وهران','32 - البيض','33 - إليزي','34 - برج بوعريريج','35 - بومرداس',
-      '36 - الطارف','37 - تندوف','38 - تيسمسيلت','39 - الوادي','40 - خنشلة',
-      '41 - سوق أهراس','42 - تيبازة','43 - ميلة','44 - عين الدفلى','45 - النعامة',
-      '46 - عين تموشنت','47 - غرداية','48 - غليزان','49 - تيميمون','50 - برج باجي مختار',
-      '51 - أولاد جلال','52 - بني عباس','53 - عين صالح','54 - عين قزام','55 - تقرت',
-      '56 - جانت','57 - المغير','58 - المنيعة','59 - أفلو','60 - بريكة',
-      '61 - قصر الشلالة','62 - مسعد','63 - عين وسارة','64 - بوسعادة','65 - الأبيض سيدي الشيخ',
-      '66 - القنطرة','67 - بئر العاتر','68 - قصر البخاري'
-    ];
+    window.currentUser = null;
 
-    const NAV_ITEMS = [
-      { id: 'orders',    label: 'الطلبيات',   title: 'لوحة الطلبيات (Kanban)', icon: '📦' },
-      { id: 'templates', label: 'القوالب',    title: 'قوالب رسائل واتساب',     icon: '💬' },
-      { id: 'carriers',  label: 'التوصيل',    title: 'شركات التوصيل والربط',   icon: '🚚' },
-      { id: 'stats',     label: 'الإحصائيات', title: 'الإحصائيات والـ Retour',  icon: '📊' },
-      { id: 'settings',  label: 'الإعدادات',  title: 'الإعدادات والربط التلقائي', icon: '⚙️' }
-    ];
-
-    const KANBAN_COLS = [
-      { key: 'new',       label: 'جديدة',           statuses: ['new', 'pending_wa'], dot: 'bg-indigo-500' },
-      { key: 'confirmed', label: 'مؤكدة',           statuses: ['confirmed'],         dot: 'bg-emerald-500' },
-      { key: 'shipped',   label: 'قيد التوصيل',     statuses: ['shipped'],           dot: 'bg-sky-500' },
-      { key: 'closed',    label: 'مُسلّمة / Retour', statuses: ['delivered', 'retour'], dot: 'bg-teal-500' }
-    ];
-
-    const STATUS_LABELS = {
-      new: 'جديدة', pending_wa: 'بانتظار واتساب', confirmed: 'مؤكدة',
-      shipped: 'قيد التوصيل', delivered: 'تم التسليم', retour: 'مرتجع Retour'
+    const tabTitles = {
+      orders: 'إدارة الطلبيات (Kanban)',
+      whatsapp: 'استوديو قوالب واتساب',
+      shipping: 'ربط شركات التوصيل الجزائرية',
+      analytics: 'التحليلات المالية والمرتجعات'
     };
 
-    const CARRIERS_LIST = ['Yalidine', 'ZR Express', 'Guepex', 'Maystro', 'Ecotrack', 'Anderson'];
-
-    const DEFAULT_TEMPLATES = {
-      confirm: {
-        label: '1. رسالة التأكيد',
-        body_text: 'السلام عليكم {الاسم} 👋\nوصلتنا طلبيتك من متجرنا:\n📦 المنتوج: {المنتوج}\n📍 الولاية: {الولاية}\n💰 الثمن الإجمالي: {الثمن}\n\nيرجى تأكيد الطلبية لنرسلها لك اليوم 🚚',
-        btn1_text: '✅ تأكيد الطلبية',
-        btn2_text: '📅 أجّل لغدوة',
-        btn3_text: '❌ إلغاء الطلبية'
-      },
-      tracking: {
-        label: '2. التتبع والـ Stop Desk',
-        body_text: 'مرحبا {الاسم} 🎉\nتم شحن طلبيتك ({المنتوج}) عبر شركة التوصيل.\n🔎 رقم التتبع: {التتبع}\n📍 الولاية: {الولاية}\nيرجى إبقاء هاتفك مفتوحًا عند اتصال الموزّع.',
-        btn1_text: '📍 تتبع الطرد',
-        btn2_text: '',
-        btn3_text: ''
-      },
-      reminder: {
-        label: '3. تذكير يوم التوصيل',
-        body_text: 'صباح الخير {الاسم} ☀️\nالموزّع في طريقه إليك اليوم لتسليم طلبيتك ({المنتوج}) بمبلغ {الثمن}.\nهل أنت متواجد للاستلام اليوم؟',
-        btn1_text: '👍 نعم، متواجد',
-        btn2_text: '📅 أجّل لغدوة',
-        btn3_text: '📍 بدّل العنوان'
-      },
-      feedback: {
-        label: '4. تقييم ما بعد الاستلام',
-        body_text: 'شكرًا لثقتك بنا {الاسم} 💚\nنتمنى أن يكون ({المنتوج}) قد نال إعجابك! كيف كانت تجربتك معنا؟',
-        btn1_text: '⭐ ممتاز',
-        btn2_text: '👍 جيد',
-        btn3_text: '💬 عندي ملاحظة'
-      }
-    };
-
-    let currentUser = null;
-    let storeName = 'متجر مَدار';
-    let currentView = 'orders';
-    let mobileColKey = 'new';
-    let orders = [];
-    let settings = {};
-    let templates = {};
-    let activeTemplateKey = 'confirm';
-    let searchQuery = '';
-    let editingOrderId = null;
-    let deletingOrderId = null;
-
-    // ==================== أدوات عامة ====================
-    function esc(s) {
-      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-    function formatDZD(n) { return Math.round(Number(n) || 0).toLocaleString('en-US') + ' دج'; }
-
-    function showToast(msg, type = 'success') {
-      const box = document.getElementById('toast-container');
-      const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-indigo-600' : 'bg-emerald-600';
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-extrabold text-white animate-fade ${bg}`;
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3000);
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('translate-x-full');
+      overlay.classList.toggle('hidden');
     }
 
-    // ==================== المظهر (فاتح / داكن) ====================
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('madar_theme', theme);
-      document.getElementById('theme-btn').textContent = theme === 'dark' ? '☀️' : '🌙';
-    }
-    function toggleTheme() {
-      const cur = document.documentElement.getAttribute('data-theme');
-      applyTheme(cur === 'dark' ? 'light' : 'dark');
-    }
+    function switchTab(tabName) {
+      // إخفاء جميع الأقسام
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
 
-    // ==================== التنقل ====================
-    function switchView(id) {
-      currentView = id;
-      NAV_ITEMS.forEach(item => {
-        document.getElementById('view-' + item.id).classList.toggle('hidden', item.id !== id);
+      // تحديث عنوان الصفحة
+      document.getElementById('page-title').textContent = tabTitles[tabName];
+
+      // تحديث تصميم الأزرار
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all text-slate-400 hover:bg-slate-800/60 hover:text-white border border-transparent';
       });
-      const current = NAV_ITEMS.find(x => x.id === id);
-      document.getElementById('page-title').textContent = current ? current.title : 'مَدار';
-      renderNav();
-      if (id === 'templates') renderTemplateEditor();
-      if (id === 'stats') renderStatsView();
-      if (id === 'carriers') renderCarriersView();
-    }
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      activeBtn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
 
-    function renderNav() {
-      document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => `
-        <button onclick="switchView('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition ${currentView === item.id ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20' : 'text-muted hover:opacity-80'}">
-          <span class="text-base">${item.icon}</span>
-          <span>${item.label}</span>
-        </button>
-      `).join('');
-
-      document.getElementById('mobile-nav').innerHTML = NAV_ITEMS.map(item => `
-        <button onclick="switchView('${item.id}')" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition ${currentView === item.id ? 'text-emerald-500' : 'text-muted'}">
-          <span class="text-lg leading-none">${item.icon}</span>
-          <span>${item.label}</span>
-        </button>
-      `).join('');
-    }
-
-    // ==================== جلب البيانات من Supabase ====================
-    async function fetchAllData(showMsg = false) {
-      // 1. الطلبيات
-      const { data: ordData, error: ordErr } = await window.sb
-        .from('orders').select('*').order('created_at', { ascending: false });
-      if (ordErr) { showToast('تعذر تحميل الطلبيات: ' + ordErr.message, 'error'); return; }
-      orders = ordData || [];
-
-      // 2. إعدادات المتجر (إنشاء صف افتراضي عند أول دخول)
-      let { data: setData } = await window.sb
-        .from('store_settings').select('*').eq('user_id', currentUser.id).maybeSingle();
-      if (!setData) {
-        const { data: created } = await window.sb
-          .from('store_settings').insert([{ user_id: currentUser.id }]).select().single();
-        setData = created || {};
-      }
-      settings = setData || {};
-
-      // 3. قوالب الرسائل
-      const { data: tplData } = await window.sb.from('message_templates').select('*');
-      templates = {};
-      Object.keys(DEFAULT_TEMPLATES).forEach(k => {
-        const saved = (tplData || []).find(t => t.template_key === k);
-        templates[k] = saved ? { ...DEFAULT_TEMPLATES[k], ...saved } : { ...DEFAULT_TEMPLATES[k] };
-      });
-
-      syncSettingsUI();
-      renderKanban();
-      renderStatsView();
-      if (currentView === 'templates') renderTemplateEditor();
-      if (currentView === 'carriers') renderCarriersView();
-      if (showMsg) showToast('تم تحديث البيانات من السحابة ✓', 'info');
-    }
-
-    function syncSettingsUI() {
-      const ac = settings.auto_confirm !== false;
-      ['', '-mob'].forEach(sfx => {
-        const dot = document.getElementById('auto-confirm-dot' + sfx);
-        const lbl = document.getElementById('auto-confirm-label' + sfx);
-        if (dot) dot.className = `w-2 h-2 rounded-full ${ac ? 'bg-emerald-500' : 'bg-slate-400'}`;
-        if (lbl) lbl.textContent = `تأكيد تلقائي: ${ac ? 'ON' : 'OFF'}`;
-      });
-
-      const pct = Math.min(100, Math.round((orders.length / 30) * 100));
-      document.getElementById('plan-counter-side').textContent = `${orders.length} / 30`;
-      document.getElementById('plan-bar-side').style.width = pct + '%';
-      document.getElementById('plan-counter-settings').textContent = `${orders.length} / 30`;
-
-      const baseUrl = window.location.origin;
-      document.getElementById('webhook-url-input').value = `${baseUrl}/api/webhook-order?secret=${settings.webhook_secret || ''}`;
-      document.getElementById('set-wa-phone-id').value = settings.wa_phone_id || '';
-      document.getElementById('set-wa-token').value = settings.wa_token || '';
-      document.getElementById('set-carrier-id').value = settings.carrier_api_id || '';
-      document.getElementById('set-carrier-token').value = settings.carrier_api_token || '';
-    }
-
-    // ==================== عرض Kanban للطلبيات ====================
-    function renderKanban() {
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = orders.filter(o => !q ||
-        (o.customer_name || '').toLowerCase().includes(q) ||
-        (o.phone || '').includes(q) ||
-        (o.wilaya || '').toLowerCase().includes(q) ||
-        (o.source || '').toLowerCase().includes(q) ||
-        (o.order_code || '').toLowerCase().includes(q)
-      );
-
-      // أزرار الأعمدة على الهاتف
-      document.getElementById('mobile-status-tabs').innerHTML = KANBAN_COLS.map(col => {
-        const cnt = filtered.filter(o => col.statuses.includes(o.status)).length;
-        const active = mobileColKey === col.key;
-        return `
-          <button onclick="mobileColKey='${col.key}'; renderKanban();" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition ${active ? 'bg-emerald-500 text-white shadow' : 'card text-muted'}">
-            <span class="w-2 h-2 rounded-full ${active ? 'bg-white' : col.dot}"></span>
-            <span>${col.label} (${cnt})</span>
-          </button>
-        `;
-      }).join('');
-
-      // أعمدة Kanban
-      document.getElementById('kanban-board').innerHTML = KANBAN_COLS.map(col => {
-        const colOrders = filtered.filter(o => col.statuses.includes(o.status));
-        const hiddenOnMobile = col.key !== mobileColKey ? 'hidden lg:block' : 'block';
-
-        return `
-          <div class="${hiddenOnMobile} kanban-col rounded-2xl p-3 space-y-2.5 min-h-[260px]">
-            <div class="flex items-center justify-between px-1">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
-                <h3 class="text-xs font-black">${col.label}</h3>
-              </div>
-              <span class="px-2 py-0.5 rounded-full soft-box text-[11px] font-latin font-extrabold">${colOrders.length}</span>
-            </div>
-
-            <div class="space-y-2.5">
-              ${colOrders.length === 0
-                ? `<div class="p-6 text-center text-[11px] font-bold text-muted">لا توجد طلبيات هنا</div>`
-                : colOrders.map(o => renderOrderCard(o)).join('')
-              }
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderOrderCard(o) {
-      const isRetour = o.status === 'retour';
-      const srcColors = {
-        Shopify: 'bg-emerald-500/15 text-emerald-600',
-        YouCan: 'bg-pink-500/15 text-pink-600',
-        WooCommerce: 'bg-purple-500/15 text-purple-600',
-        'Google Sheets': 'bg-sky-500/15 text-sky-600',
-        Manual: 'bg-slate-500/15 text-muted'
-      };
-      const srcClass = srcColors[o.source || 'Manual'] || srcColors.Manual;
-
-      return `
-        <div class="card rounded-2xl p-3.5 space-y-2.5 shadow-sm ${isRetour ? 'border-rose-500/50' : ''}">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <span class="font-latin text-[11px] font-extrabold text-muted">#${esc(o.order_code)}</span>
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${srcClass}">${esc(o.source || 'Manual')}</span>
-            </div>
-            <span class="text-xs font-black text-emerald-500">${formatDZD(o.price)}</span>
-          </div>
-
-          <div>
-            <p class="text-xs font-black truncate">${esc(o.customer_name)}</p>
-            <div class="flex items-center justify-between text-[11px] text-muted mt-0.5">
-              <a href="tel:${esc(o.phone)}" dir="ltr" class="font-latin font-bold hover:text-emerald-500">${esc(o.phone)}</a>
-              <span class="truncate max-w-[120px]">📍 ${esc(o.wilaya)}</span>
-            </div>
-          </div>
-
-          <div class="soft-box rounded-xl p-2 text-[11px] space-y-0.5">
-            <p class="font-bold truncate">🛍️ ${esc(o.product)}</p>
-            <div class="flex items-center justify-between text-[10px] text-muted">
-              <span>${o.delivery_type === 'stopdesk' ? '🏢 مكتب' : '🏠 منزل'} • ${esc(o.carrier)}</span>
-              ${o.tracking_code ? `<span class="font-latin font-bold text-indigo-500">${esc(o.tracking_code)}</span>` : ''}
-            </div>
-          </div>
-
-          <select onchange="updateOrderStatus('${o.id}', this.value)" class="field w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold">
-            ${Object.keys(STATUS_LABELS).map(k => `<option value="${k}" ${o.status === k ? 'selected' : ''}>الحالة: ${STATUS_LABELS[k]}</option>`).join('')}
-          </select>
-
-          <div class="flex items-center gap-1.5">
-            <button onclick="openWhatsAppFromTemplate('${o.id}')" class="flex-1 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[11px] font-extrabold">
-              💬 واتساب
-            </button>
-            <button onclick="openOrderModal('${o.id}')" class="py-1.5 px-2.5 rounded-xl soft-box text-[11px] font-bold">✏️</button>
-            <button onclick="askDeleteOrder('${o.id}')" class="py-1.5 px-2.5 rounded-xl bg-rose-500/10 text-rose-500 text-[11px] font-bold">🗑️</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function handleSearch(val) { searchQuery = val; renderKanban(); }
-
-    // ==================== محرر قوالب واتساب ====================
-    function renderTemplateEditor() {
-      document.getElementById('template-tabs').innerHTML = Object.keys(DEFAULT_TEMPLATES).map(k => `
-        <button type="button" onclick="activeTemplateKey='${k}'; renderTemplateEditor();" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${activeTemplateKey === k ? 'bg-emerald-500 text-white' : 'soft-box text-muted'}">
-          ${DEFAULT_TEMPLATES[k].label}
-        </button>
-      `).join('');
-
-      const tpl = templates[activeTemplateKey] || DEFAULT_TEMPLATES[activeTemplateKey];
-      document.getElementById('tpl-body').value = tpl.body_text || '';
-      document.getElementById('tpl-btn1').value = tpl.btn1_text || '';
-      document.getElementById('tpl-btn2').value = tpl.btn2_text || '';
-      document.getElementById('tpl-btn3').value = tpl.btn3_text || '';
-      document.getElementById('wa-preview-store').textContent = storeName;
-      updateWaPreview();
-    }
-
-    function insertVar(v) {
-      const area = document.getElementById('tpl-body');
-      const start = area.selectionStart || area.value.length;
-      area.value = area.value.slice(0, start) + v + area.value.slice(area.selectionEnd || start);
-      area.focus();
-      updateWaPreview();
-    }
-
-    function updateWaPreview() {
-      const raw = document.getElementById('tpl-body').value;
-      const sample = raw
-        .replace(/\{الاسم\}/g, 'أمين بن علي')
-        .replace(/\{المنتوج\}/g, 'عطر فاخر 100مل')
-        .replace(/\{الثمن\}/g, '3,500 دج')
-        .replace(/\{الولاية\}/g, '16 - الجزائر')
-        .replace(/\{التتبع\}/g, 'YAL-2026-8841');
-      document.getElementById('wa-preview-text').textContent = sample;
-
-      const btns = [
-        document.getElementById('tpl-btn1').value.trim(),
-        document.getElementById('tpl-btn2').value.trim(),
-        document.getElementById('tpl-btn3').value.trim()
-      ].filter(Boolean);
-
-      document.getElementById('wa-preview-buttons').innerHTML = btns.map(b => `
-        <div class="bg-white rounded-xl py-2 px-3 text-center text-xs font-extrabold text-[#00a884] shadow-sm">${esc(b)}</div>
-      `).join('');
-    }
-
-    async function saveCurrentTemplate() {
-      const btn = document.getElementById('save-tpl-btn');
-      btn.disabled = true;
-      btn.textContent = 'جاري الحفظ...';
-
-      const row = {
-        user_id: currentUser.id,
-        template_key: activeTemplateKey,
-        body_text: document.getElementById('tpl-body').value.trim(),
-        btn1_text: document.getElementById('tpl-btn1').value.trim(),
-        btn2_text: document.getElementById('tpl-btn2').value.trim(),
-        btn3_text: document.getElementById('tpl-btn3').value.trim()
-      };
-
-      const { error } = await window.sb
-        .from('message_templates')
-        .upsert(row, { onConflict: 'user_id,template_key' });
-
-      btn.disabled = false;
-      btn.textContent = 'حفظ القالب في السحابة ✓';
-
-      if (error) { showToast('تعذر الحفظ: ' + error.message, 'error'); return; }
-      templates[activeTemplateKey] = { ...DEFAULT_TEMPLATES[activeTemplateKey], ...row };
-      showToast('تم حفظ قالب واتساب بنجاح ✓');
-    }
-
-    // ==================== شركات التوصيل والإعدادات ====================
-    function renderCarriersView() {
-      const selected = settings.default_carrier || 'Yalidine';
-      document.getElementById('selected-carrier-label').textContent = selected;
-      const sw = document.getElementById('switch-auto-assign');
-      sw.className = `switch-track shrink-0 ${settings.auto_assign ? 'switch-on' : 'switch-off'}`;
-
-      document.getElementById('carrier-cards').innerHTML = CARRIERS_LIST.map(c => `
-        <button type="button" onclick="selectCarrier('${c}')" class="p-3.5 rounded-2xl text-center font-latin text-xs font-extrabold transition ${selected === c ? 'bg-emerald-500 text-white shadow-md' : 'card text-muted hover:opacity-80'}">
-          🚚 ${c}
-        </button>
-      `).join('');
-    }
-
-    function selectCarrier(c) {
-      settings.default_carrier = c;
-      renderCarriersView();
-    }
-
-    async function toggleAutoConfirm() {
-      const next = !(settings.auto_confirm !== false);
-      const { error } = await window.sb.from('store_settings')
-        .update({ auto_confirm: next, updated_at: new Date().toISOString() }).eq('user_id', currentUser.id);
-      if (error) { showToast(error.message, 'error'); return; }
-      settings.auto_confirm = next;
-      syncSettingsUI();
-      showToast(next ? 'تم تفعيل التأكيد التلقائي ✓' : 'تم إيقاف التأكيد التلقائي', 'info');
-    }
-
-    async function toggleAutoAssign() {
-      const next = !settings.auto_assign;
-      const { error } = await window.sb.from('store_settings')
-        .update({ auto_assign: next, updated_at: new Date().toISOString() }).eq('user_id', currentUser.id);
-      if (error) { showToast(error.message, 'error'); return; }
-      settings.auto_assign = next;
-      renderCarriersView();
-      showToast(next ? 'تم تفعيل الإرسال التلقائي للتوصيل ✓' : 'تم إيقاف الإرسال التلقائي', 'info');
-    }
-
-    async function saveCarrierSettings(e) {
-      e.preventDefault();
-      const payload = {
-        default_carrier: settings.default_carrier || 'Yalidine',
-        carrier_api_id: document.getElementById('set-carrier-id').value.trim(),
-        carrier_api_token: document.getElementById('set-carrier-token').value.trim(),
-        updated_at: new Date().toISOString()
-      };
-      const { error } = await window.sb.from('store_settings').update(payload).eq('user_id', currentUser.id);
-      if (error) { showToast(error.message, 'error'); return; }
-      settings = { ...settings, ...payload };
-      showToast('تم حفظ إعدادات شركة التوصيل ✓');
-    }
-
-    async function saveWaSettings(e) {
-      e.preventDefault();
-      const payload = {
-        wa_phone_id: document.getElementById('set-wa-phone-id').value.trim(),
-        wa_token: document.getElementById('set-wa-token').value.trim(),
-        updated_at: new Date().toISOString()
-      };
-      const { error } = await window.sb.from('store_settings').update(payload).eq('user_id', currentUser.id);
-      if (error) { showToast(error.message, 'error'); return; }
-      settings = { ...settings, ...payload };
-      showToast('تم حفظ مفاتيح WhatsApp Cloud API ✓');
-    }
-
-    function copyWebhook() {
-      const inp = document.getElementById('webhook-url-input');
-      navigator.clipboard.writeText(inp.value);
-      showToast('تم نسخ رابط الـ Webhook ✓', 'info');
-    }
-
-    // ==================== الإحصائيات والـ Retour حسب الولاية ====================
-    function renderStatsView() {
-      const delivered = orders.filter(o => o.status === 'delivered');
-      const retours = orders.filter(o => o.status === 'retour');
-      const closed = delivered.length + retours.length;
-      const netProfit = delivered.reduce((s, o) => s + (Number(o.price) - Number(o.cost) - Number(o.delivery_fee)), 0)
-        - retours.reduce((s, o) => s + Number(o.delivery_fee), 0);
-      const rate = closed > 0 ? Math.round((delivered.length / closed) * 100) : 0;
-      const retourLoss = retours.reduce((s, o) => s + Number(o.delivery_fee), 0);
-
-      document.getElementById('kpi-total-orders').textContent = orders.length;
-      document.getElementById('kpi-active-sub').textContent = `${orders.length - closed} قيد المتابعة`;
-      document.getElementById('kpi-net-profit').textContent = formatDZD(netProfit);
-      document.getElementById('kpi-delivery-rate').textContent = rate + '%';
-      document.getElementById('kpi-delivered-sub').textContent = `${delivered.length} مُسلّمة`;
-      document.getElementById('kpi-retour-count').textContent = retours.length;
-      document.getElementById('kpi-retour-sub').textContent = `خسائر شحن: ${formatDZD(retourLoss)}`;
-
-      // تجميع حسب الولاية
-      const byWilaya = {};
-      orders.forEach(o => {
-        if (!byWilaya[o.wilaya]) byWilaya[o.wilaya] = { total: 0, retour: 0 };
-        byWilaya[o.wilaya].total++;
-        if (o.status === 'retour') byWilaya[o.wilaya].retour++;
-      });
-
-      const entries = Object.entries(byWilaya).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
-      const chartEl = document.getElementById('wilaya-chart');
-      if (entries.length === 0) {
-        chartEl.innerHTML = `<p class="text-xs text-muted text-center py-4">أضف طلبيات ليظهر تحليل الولايات والـ Retour تلقائيًا.</p>`;
-      } else {
-        chartEl.innerHTML = entries.map(([w, st]) => {
-          const rPct = Math.round((st.retour / st.total) * 100);
-          return `
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold">${esc(w)}</span>
-                <span class="text-muted">${st.total} طلبية • <strong class="${rPct > 25 ? 'text-rose-500' : 'text-emerald-500'}">Retour ${rPct}%</strong></span>
-              </div>
-              <div class="w-full h-2 rounded-full soft-box overflow-hidden flex">
-                <div class="h-full bg-emerald-500" style="width:${100 - rPct}%"></div>
-                <div class="h-full bg-rose-500" style="width:${rPct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
+      // إغلاق القائمة في الهاتف بعد الاختيار
+      if (window.innerWidth < 1024) {
+        const sidebar = document.getElementById('sidebar');
+        if (!sidebar.classList.contains('translate-x-full')) toggleSidebar();
       }
 
-      document.getElementById('history-table-body').innerHTML = orders.length === 0
-        ? `<tr><td colspan="6" class="py-6 text-center text-muted">لا توجد طلبيات مسجلة بعد.</td></tr>`
-        : orders.slice(0, 25).map(o => `
-            <tr class="border-b" style="border-color: var(--border-col);">
-              <td class="py-2.5 px-2 font-latin font-bold">#${esc(o.order_code)}</td>
-              <td class="py-2.5 px-2 font-bold">${esc(o.customer_name)}</td>
-              <td class="py-2.5 px-2 text-muted">${esc(o.wilaya)}</td>
-              <td class="py-2.5 px-2">${esc(o.source || 'Manual')}</td>
-              <td class="py-2.5 px-2 font-bold text-emerald-500">${formatDZD(o.price)}</td>
-              <td class="py-2.5 px-2 font-bold">${STATUS_LABELS[o.status] || o.status}</td>
-            </tr>
-          `).join('');
+      // استدعاء دالة التحديث الخاصة بالنظام إذا كانت محمّلة
+      if (tabName === 'orders' && window.initOrdersModule) window.initOrdersModule();
+      if (tabName === 'whatsapp' && window.initWhatsappModule) window.initWhatsappModule();
+      if (tabName === 'shipping' && window.initShippingModule) window.initShippingModule();
+      if (tabName === 'analytics' && window.initAnalyticsModule) window.initAnalyticsModule();
     }
 
-    // ==================== العمليات على الطلبيات ====================
-    function openOrderModal(orderId = null) {
-      editingOrderId = orderId;
-      document.getElementById('order-form').reset();
-      if (orderId) {
-        const o = orders.find(x => x.id === orderId);
-        if (!o) return;
-        document.getElementById('modal-title').textContent = `تعديل الطلبية #${o.order_code}`;
-        document.getElementById('f-customer').value = o.customer_name || '';
-        document.getElementById('f-phone').value = o.phone || '';
-        document.getElementById('f-wilaya').value = o.wilaya || '16 - الجزائر';
-        document.getElementById('f-source').value = o.source || 'Manual';
-        document.getElementById('f-delivery-type').value = o.delivery_type || 'home';
-        document.getElementById('f-product').value = o.product || '';
-        document.getElementById('f-carrier').value = o.carrier || 'Yalidine';
-        document.getElementById('f-price').value = o.price ?? 0;
-        document.getElementById('f-cost').value = o.cost ?? 0;
-        document.getElementById('f-delivery-fee').value = o.delivery_fee ?? 0;
-        document.getElementById('f-tracking').value = o.tracking_code || '';
-        document.getElementById('f-notes').value = o.notes || '';
-      } else {
-        document.getElementById('modal-title').textContent = 'إضافة طلبية جديدة';
-        document.getElementById('f-wilaya').value = '16 - الجزائر';
-        document.getElementById('f-carrier').value = settings.default_carrier || 'Yalidine';
-      }
-      const m = document.getElementById('order-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
+    // التحقق من الجلسة وجلب اسم المتجر عند فتح اللوحة
+    (async function bootDashboard() {
+      const user = await window.requireAuth();
+      if (!user) return;
+      window.currentUser = user;
 
-    function closeOrderModal() {
-      const m = document.getElementById('order-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-      editingOrderId = null;
-    }
+      const { data: profile } = await window.supabaseClient
+        .from('profiles')
+        .select('store_name')
+        .eq('id', user.id)
+        .single();
 
-    async function saveOrder(e) {
-      e.preventDefault();
-      const btn = document.getElementById('save-order-btn');
-      btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+      document.getElementById('store-name-display').textContent = profile?.store_name || 'متجر مدار';
 
-      const payload = {
-        customer_name: document.getElementById('f-customer').value.trim(),
-        phone: document.getElementById('f-phone').value.trim(),
-        wilaya: document.getElementById('f-wilaya').value,
-        source: document.getElementById('f-source').value,
-        delivery_type: document.getElementById('f-delivery-type').value,
-        product: document.getElementById('f-product').value.trim(),
-        carrier: document.getElementById('f-carrier').value,
-        price: Number(document.getElementById('f-price').value) || 0,
-        cost: Number(document.getElementById('f-cost').value) || 0,
-        delivery_fee: Number(document.getElementById('f-delivery-fee').value) || 0,
-        tracking_code: document.getElementById('f-tracking').value.trim(),
-        notes: document.getElementById('f-notes').value.trim()
-      };
-
-      try {
-        if (editingOrderId) {
-          const { error } = await window.sb.from('orders').update(payload).eq('id', editingOrderId);
-          if (error) throw error;
-          showToast('تم تحديث الطلبية ✓');
-        } else {
-          payload.user_id = currentUser.id;
-          payload.order_code = 'MD-' + (1000 + Math.floor(Math.random() * 9000));
-          payload.status = 'new';
-          const { error } = await window.sb.from('orders').insert([payload]);
-          if (error) throw error;
-          showToast('تمت إضافة الطلبية وحفظها ✓');
-        }
-        closeOrderModal();
-        await fetchAllData();
-      } catch (err) {
-        showToast('خطأ: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false; btn.textContent = 'حفظ الطلبية';
-      }
-    }
-
-    async function updateOrderStatus(id, newStatus) {
-      const { error } = await window.sb.from('orders').update({ status: newStatus }).eq('id', id);
-      if (error) { showToast(error.message, 'error'); return; }
-      const t = orders.find(x => x.id === id);
-      if (t) t.status = newStatus;
-      renderKanban();
-      renderStatsView();
-      showToast(`نُقلت الطلبية إلى "${STATUS_LABELS[newStatus]}"`, 'info');
-    }
-
-    function openWhatsAppFromTemplate(id) {
-      const o = orders.find(x => x.id === id);
-      if (!o) return;
-      let clean = String(o.phone).replace(/[\s\-\+]/g, '');
-      if (clean.startsWith('0')) clean = '213' + clean.slice(1);
-
-      const tplKey = o.status === 'shipped' ? 'tracking' : o.status === 'delivered' ? 'feedback' : 'confirm';
-      const raw = (templates[tplKey] || DEFAULT_TEMPLATES.confirm).body_text;
-      const msg = raw
-        .replace(/\{الاسم\}/g, o.customer_name)
-        .replace(/\{المنتوج\}/g, o.product)
-        .replace(/\{الثمن\}/g, formatDZD(o.price))
-        .replace(/\{الولاية\}/g, o.wilaya)
-        .replace(/\{التتبع\}/g, o.tracking_code || 'قيد التجهيز');
-
-      window.open(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`, '_blank');
-      if (o.status === 'new') updateOrderStatus(o.id, 'pending_wa');
-    }
-
-    function askDeleteOrder(id) {
-      deletingOrderId = id;
-      const m = document.getElementById('delete-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeDeleteModal() {
-      const m = document.getElementById('delete-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-      deletingOrderId = null;
-    }
-    async function confirmDeleteOrder() {
-      if (!deletingOrderId) return;
-      const { error } = await window.sb.from('orders').delete().eq('id', deletingOrderId);
-      if (error) { showToast(error.message, 'error'); return; }
-      orders = orders.filter(x => x.id !== deletingOrderId);
-      closeDeleteModal();
-      renderKanban();
-      renderStatsView();
-      showToast('تم حذف الطلبية', 'info');
-    }
-
-    // ==================== التهيئة ====================
-    async function init() {
-      applyTheme(localStorage.getItem('madar_theme') || 'light');
-
-      if (!window.sb) { window.location.replace('auth.html?mode=login'); return; }
-      const { data: { session } } = await window.sb.auth.getSession();
-      if (!session) { window.location.replace('auth.html?mode=login'); return; }
-
-      currentUser = session.user;
-      storeName = currentUser.user_metadata?.store_name || 'متجر مَدار';
-      document.getElementById('header-store-name').textContent = storeName;
-      document.getElementById('side-store-name').textContent = storeName;
-      document.getElementById('settings-email').textContent = currentUser.email;
-
-      document.getElementById('f-wilaya').innerHTML = WILAYAS_68.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('');
-
-      renderNav();
-      await fetchAllData();
-
-      document.getElementById('guard-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-    }
-
-    async function logout() {
-      if (window.sb) await window.sb.auth.signOut();
-      window.location.replace('index.html');
-    }
-
-    init();
+      // تشغيل النظام الأول تلقائياً إذا كان ملفه موجوداً
+      if (window.initOrdersModule) window.initOrdersModule();
+    })();
   </script>
+
+  <!-- ملفات الأنظمة الأربعة المستقلة (سننشئها واحداً تلو الآخر) -->
+  <script src="orders.js"></script>
+  <script src="whatsapp.js"></script>
+  <script src="shipping.js"></script>
+  <script src="analytics.js"></script>
 </body>
 </html>
