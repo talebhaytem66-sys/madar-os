@@ -3,359 +3,178 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حسابك في مَدار | MADAR</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <title>مدار OS | تسجيل الدخول</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-
   <style>
-    * { font-family: 'Cairo', sans-serif; }
-    .font-latin { font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif; }
-    body {
-      background-color: #06080f;
-      background-image: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.22), transparent 55%);
-    }
-    .glass-panel {
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.85) 0%, rgba(9, 13, 24, 0.94) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-    }
+    body { font-family: 'Cairo', sans-serif; }
   </style>
 </head>
-<body class="min-h-screen text-slate-100 flex flex-col items-center justify-center p-4 antialiased">
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex items-center justify-center p-4 selection:bg-emerald-500/30">
 
-  <div class="w-full max-w-md glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
-    <!-- الشعار ورابط العودة -->
-    <div class="flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-md">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3" />
-            <path stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9" />
-            <path stroke-linecap="round" d="M18.5 5.5l-4 4" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base font-black text-white leading-none">مَدار</h1>
-          <span class="font-latin text-[10px] font-bold tracking-[0.18em] text-indigo-400">MADAR OS</span>
-        </div>
+  <!-- خلفية تقنية ناعمة -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 -right-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <div class="w-full max-w-md">
+    <!-- الشعار والعنوان -->
+    <div class="text-center mb-8">
+      <a href="index.html" class="inline-flex items-center gap-2 mb-3">
+        <span class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-emerald-500/20">M</span>
+        <span class="text-2xl font-extrabold tracking-tight text-white">MADAR <span class="text-emerald-400">OS</span></span>
       </a>
-      <a href="index.html" class="text-xs font-bold text-slate-400 hover:text-white transition">الرئيسية →</a>
+      <p class="text-slate-400 text-sm">نظام التشغيل المتكامل للتجارة الإلكترونية في الجزائر</p>
     </div>
 
-    <!-- رسائل الحالة (خطأ أو نجاح) -->
-    <div id="status-msg" class="hidden p-3.5 rounded-2xl text-xs font-bold leading-relaxed"></div>
-
-    <!-- ==================== الواجهة 1: الدخول والتسجيل ==================== -->
-    <div id="auth-view" class="space-y-5">
-      <div class="grid grid-cols-2 p-1 rounded-2xl bg-black/40 border border-white/[0.06]">
-        <button type="button" id="btn-mode-login" onclick="switchMode('login')" class="py-2.5 rounded-xl text-xs font-extrabold transition">
+    <!-- بطاقة المصادقة -->
+    <div class="bg-[#111827]/80 backdrop-blur-xl border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+      
+      <!-- أزرار التبديل -->
+      <div class="grid grid-cols-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800 mb-6">
+        <button id="tab-login" type="button" onclick="switchMode('login')"
+          class="py-2.5 text-sm font-bold rounded-lg transition-all bg-emerald-500 text-slate-950 shadow">
           تسجيل الدخول
         </button>
-        <button type="button" id="btn-mode-signup" onclick="switchMode('signup')" class="py-2.5 rounded-xl text-xs font-extrabold transition">
-          حساب جديد مجانًا
+        <button id="tab-signup" type="button" onclick="switchMode('signup')"
+          class="py-2.5 text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white">
+          حساب جديد
         </button>
       </div>
 
-      <form id="auth-form" onsubmit="submitAuth(event)" class="space-y-4">
-        <div id="field-store" class="hidden">
+      <!-- رسالة التنبيه -->
+      <div id="alert-box" class="hidden mb-5 p-3.5 rounded-xl text-sm font-semibold border"></div>
+
+      <!-- النموذج -->
+      <form id="auth-form" class="space-y-4">
+        <!-- حقل اسم المتجر (يظهر عند إنشاء الحساب فقط) -->
+        <div id="store-name-group" class="hidden">
           <label class="block text-xs font-bold text-slate-300 mb-1.5">اسم المتجر</label>
-          <input type="text" id="input-store" placeholder="مثال: دار الأناقة DZ" class="w-full px-4 py-3 rounded-xl bg-black/35 border border-white/[0.09] text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition" />
+          <input id="store-name" type="text" placeholder="مثال: متجر النخبة DZ"
+            class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition" />
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني</label>
-          <input type="email" id="input-email" required dir="ltr" placeholder="you@store.dz" class="w-full px-4 py-3 rounded-xl bg-black/35 border border-white/[0.09] text-sm text-white text-right placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition" />
+          <input id="email" type="email" required placeholder="name@example.com" dir="ltr"
+            class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 text-left focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition" />
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور</label>
-          <div class="relative">
-            <input type="password" id="input-password" required minlength="6" dir="ltr" placeholder="6 أحرف على الأقل" class="w-full pl-11 pr-4 py-3 rounded-xl bg-black/35 border border-white/[0.09] text-sm text-white text-right placeholder-slate-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 transition" />
-            <button type="button" onclick="togglePass()" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-1" aria-label="إظهار كلمة المرور">
-              👁️
-            </button>
-          </div>
+          <input id="password" type="password" required minlength="6" placeholder="••••••••" dir="ltr"
+            class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 text-left focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition" />
         </div>
 
-        <button type="submit" id="submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-emerald-500 hover:opacity-95 disabled:opacity-50 text-white text-sm font-black shadow-lg shadow-indigo-600/25 transition">
-          تسجيل الدخول
+        <button id="submit-btn" type="submit"
+          class="w-full mt-2 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
+          دخول إلى لوحة التحكم
         </button>
       </form>
     </div>
 
-    <!-- ==================== الواجهة 2: إدخال رقم التأكيد (OTP) ==================== -->
-    <div id="otp-view" class="hidden space-y-5">
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-2xl">
-          📩
-        </div>
-        <h2 class="text-lg font-black text-white">أدخل رمز التأكيد</h2>
-        <p class="text-xs text-slate-400 leading-relaxed">
-          أرسلنا رقم التأكيد إلى بريدك الإلكتروني:
-          <strong id="otp-email-display" class="block text-emerald-400 font-latin mt-1" dir="ltr"></strong>
-        </p>
-      </div>
-
-      <form onsubmit="verifyCode(event)" class="space-y-4">
-        <div>
-          <input
-            type="text"
-            id="input-otp"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            maxlength="8"
-            required
-            dir="ltr"
-            placeholder="000000"
-            class="w-full px-4 py-4 rounded-2xl bg-black/45 border border-indigo-500/40 text-center font-latin text-2xl font-black tracking-[0.45em] text-emerald-400 placeholder-slate-600 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/25 transition"
-          />
-        </div>
-
-        <button type="submit" id="verify-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white text-sm font-black shadow-lg shadow-emerald-600/20 transition">
-          تأكيد الحساب والدخول ←
-        </button>
-      </form>
-
-      <div class="flex items-center justify-between pt-2 border-t border-white/[0.06] text-xs">
-        <button type="button" id="resend-btn" onclick="resendOtp()" class="font-bold text-indigo-400 hover:text-indigo-300 disabled:text-slate-500 transition">
-          إعادة إرسال الرمز
-        </button>
-        <button type="button" onclick="backToAuth()" class="font-bold text-slate-400 hover:text-white transition">
-          تعديل البريد الإلكتروني
-        </button>
-      </div>
-    </div>
-
-    <p class="text-center text-[11px] text-slate-500">
-      بياناتك محمية ومشفّرة عبر قاعدة بيانات Supabase السحابية.
+    <p class="text-center text-xs text-slate-500 mt-6">
+      <a href="index.html" class="hover:text-emerald-400 transition">← العودة إلى الصفحة الرئيسية</a>
     </p>
   </div>
 
   <script>
-    let mode = 'login';
-    let pendingEmail = '';
-    let resendTimer = null;
+    let currentMode = 'login';
 
-    function togglePass() {
-      const inp = document.getElementById('input-password');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
-    }
-
-    function showStatus(text, isSuccess = false) {
-      const el = document.getElementById('status-msg');
-      el.textContent = text;
-      el.className = isSuccess
-        ? 'p-3.5 rounded-2xl text-xs font-bold leading-relaxed bg-emerald-500/15 border border-emerald-500/35 text-emerald-300'
-        : 'p-3.5 rounded-2xl text-xs font-bold leading-relaxed bg-rose-500/15 border border-rose-500/35 text-rose-300';
-      el.classList.remove('hidden');
-    }
-
-    function hideStatus() {
-      document.getElementById('status-msg').classList.add('hidden');
-    }
-
-    function formatError(message) {
-      const msg = String(message || '').toLowerCase();
-      if (msg.includes('expired') || msg.includes('invalid') && msg.includes('token')) {
-        return 'رمز التأكيد غير صحيح أو انتهت صلاحيته. جرّب إعادة إرسال الرمز.';
+    // إذا كان المستخدم مسجلاً بالفعل، يتم توجيهه مباشرة للوحة التحكم
+    (async function checkSession() {
+      const { data: { session } } = await window.supabaseClient.auth.getSession();
+      if (session) {
+        window.location.href = 'dashboard.html';
       }
-      if (msg.includes('otp')) {
-        return 'رمز التأكيد غير صحيح، تأكد من الأرقام وأعد المحاولة.';
+    })();
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const tabLogin = document.getElementById('tab-login');
+      const tabSignup = document.getElementById('tab-signup');
+      const storeGroup = document.getElementById('store-name-group');
+      const storeInput = document.getElementById('store-name');
+      const submitBtn = document.getElementById('submit-btn');
+      hideAlert();
+
+      if (mode === 'login') {
+        tabLogin.className = 'py-2.5 text-sm font-bold rounded-lg transition-all bg-emerald-500 text-slate-950 shadow';
+        tabSignup.className = 'py-2.5 text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white';
+        storeGroup.classList.add('hidden');
+        storeInput.required = false;
+        submitBtn.textContent = 'دخول إلى لوحة التحكم';
+      } else {
+        tabSignup.className = 'py-2.5 text-sm font-bold rounded-lg transition-all bg-emerald-500 text-slate-950 shadow';
+        tabLogin.className = 'py-2.5 text-sm font-bold rounded-lg transition-all text-slate-400 hover:text-white';
+        storeGroup.classList.remove('hidden');
+        storeInput.required = true;
+        submitBtn.textContent = 'إنشاء حساب مجاني';
       }
-      return window.madarAuthError ? window.madarAuthError(message) : message;
     }
 
-    function switchMode(newMode) {
-      mode = newMode;
-      hideStatus();
+    function showAlert(message, type = 'error') {
+      const box = document.getElementById('alert-box');
+      box.textContent = message;
+      box.classList.remove('hidden', 'bg-red-500/10', 'border-red-500/30', 'text-red-400', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-400');
+      if (type === 'error') {
+        box.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-400');
+      } else {
+        box.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-400');
+      }
+    }
 
-      const btnLogin = document.getElementById('btn-mode-login');
-      const btnSignup = document.getElementById('btn-mode-signup');
-      const fieldStore = document.getElementById('field-store');
-      const inputStore = document.getElementById('input-store');
+    function hideAlert() {
+      document.getElementById('alert-box').classList.add('hidden');
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const storeName = document.getElementById('store-name').value.trim();
       const submitBtn = document.getElementById('submit-btn');
 
-      if (mode === 'signup') {
-        btnSignup.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow';
-        btnLogin.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white';
-        fieldStore.classList.remove('hidden');
-        inputStore.required = true;
-        submitBtn.textContent = 'إنشاء حساب وإرسال رمز التأكيد';
-      } else {
-        btnLogin.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow';
-        btnSignup.className = 'py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white';
-        fieldStore.classList.add('hidden');
-        inputStore.required = false;
-        submitBtn.textContent = 'تسجيل الدخول';
-      }
-    }
-
-    function openOtpView(email) {
-      pendingEmail = email;
-      document.getElementById('otp-email-display').textContent = email;
-      document.getElementById('auth-view').classList.add('hidden');
-      document.getElementById('otp-view').classList.remove('hidden');
-      document.getElementById('input-otp').value = '';
-      document.getElementById('input-otp').focus();
-      startResendCooldown(60);
-    }
-
-    function backToAuth() {
-      hideStatus();
-      document.getElementById('otp-view').classList.add('hidden');
-      document.getElementById('auth-view').classList.remove('hidden');
-    }
-
-    function startResendCooldown(seconds) {
-      const btn = document.getElementById('resend-btn');
-      if (resendTimer) clearInterval(resendTimer);
-      let left = seconds;
-      btn.disabled = true;
-      btn.textContent = `إعادة الإرسال بعد ${left} ثانية`;
-
-      resendTimer = setInterval(() => {
-        left -= 1;
-        if (left <= 0) {
-          clearInterval(resendTimer);
-          btn.disabled = false;
-          btn.textContent = 'إعادة إرسال الرمز';
-        } else {
-          btn.textContent = `إعادة الإرسال بعد ${left} ثانية`;
-        }
-      }, 1000);
-    }
-
-    async function submitAuth(e) {
-      e.preventDefault();
-      hideStatus();
-
-      if (!window.sb) {
-        showStatus('تعذر الاتصال بقاعدة البيانات، تأكد من ملف supabase-config.js.');
-        return;
-      }
-
-      const email = document.getElementById('input-email').value.trim();
-      const password = document.getElementById('input-password').value;
-      const storeName = document.getElementById('input-store').value.trim();
-      const btn = document.getElementById('submit-btn');
-
-      btn.disabled = true;
-      btn.textContent = 'جاري المعالجة...';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'جاري المعالجة...';
 
       try {
-        if (mode === 'signup') {
-          const { data, error } = await window.sb.auth.signUp({
+        if (currentMode === 'login') {
+          const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          window.location.href = 'dashboard.html';
+        } else {
+          const { data, error } = await window.supabaseClient.auth.signUp({
             email,
             password,
-            options: { data: { store_name: storeName } }
+            options: {
+              data: { store_name: storeName || 'متجر مدار' }
+            }
           });
           if (error) throw error;
 
           if (data.session) {
-            window.location.replace('dashboard.html');
+            window.location.href = 'dashboard.html';
           } else {
-            showStatus('تم إرسال رمز التأكيد إلى بريدك الإلكتروني بنجاح.', true);
-            openOtpView(email);
+            showAlert('تم إنشاء الحساب بنجاح! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.', 'success');
+            switchMode('login');
           }
-        } else {
-          const { error } = await window.sb.auth.signInWithPassword({ email, password });
-          if (error) {
-            // إذا كان الحساب مسجلاً لكن لم يؤكد البريد بعد، نفتح شاشة التأكيد مباشرة
-            if (String(error.message).toLowerCase().includes('email not confirmed')) {
-              showStatus('حسابك بانتظار التأكيد. أدخل الرمز المرسل لبريدك أو اضغط إعادة إرسال.');
-              openOtpView(email);
-              return;
-            }
-            throw error;
-          }
-          window.location.replace('dashboard.html');
         }
       } catch (err) {
-        showStatus(formatError(err.message));
+        const msg = err.message === 'Invalid login credentials'
+          ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
+          : err.message;
+        showAlert(msg, 'error');
       } finally {
-        btn.disabled = false;
-        btn.textContent = mode === 'signup' ? 'إنشاء حساب وإرسال رمز التأكيد' : 'تسجيل الدخول';
+        submitBtn.disabled = false;
+        submitBtn.textContent = currentMode === 'login' ? 'دخول إلى لوحة التحكم' : 'إنشاء حساب مجاني';
       }
-    }
-
-    async function verifyCode(e) {
-      e.preventDefault();
-      hideStatus();
-
-      const token = document.getElementById('input-otp').value.replace(/\s+/g, '');
-      const btn = document.getElementById('verify-btn');
-
-      if (token.length < 6) {
-        showStatus('يرجى إدخال رمز التأكيد كاملاً كما وصلك في البريد.');
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'جاري التحقق من الرمز...';
-
-      try {
-        const { data, error } = await window.sb.auth.verifyOtp({
-          email: pendingEmail,
-          token: token,
-          type: 'signup'
-        });
-
-        if (error) throw error;
-
-        if (data.session) {
-          showStatus('تم تأكيد حسابك بنجاح! جاري تحويلك إلى لوحة التحكم...', true);
-          window.location.replace('dashboard.html');
-        } else {
-          showStatus('تم تأكيد الحساب بنجاح! يمكنك الآن تسجيل الدخول.', true);
-          backToAuth();
-          switchMode('login');
-        }
-      } catch (err) {
-        showStatus(formatError(err.message));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'تأكيد الحساب والدخول ←';
-      }
-    }
-
-    async function resendOtp() {
-      if (!pendingEmail || !window.sb) return;
-      hideStatus();
-      const btn = document.getElementById('resend-btn');
-      btn.disabled = true;
-      btn.textContent = 'جاري الإرسال...';
-
-      try {
-        const { error } = await window.sb.auth.resend({
-          type: 'signup',
-          email: pendingEmail
-        });
-        if (error) throw error;
-        showStatus('تم إعادة إرسال رمز تأكيد جديد إلى بريدك الإلكتروني.', true);
-        startResendCooldown(60);
-      } catch (err) {
-        showStatus(formatError(err.message));
-        btn.disabled = false;
-        btn.textContent = 'إعادة إرسال الرمز';
-      }
-    }
-
-    (async function init() {
-      const params = new URLSearchParams(window.location.search);
-      switchMode(params.get('mode') === 'signup' ? 'signup' : 'login');
-
-      if (!window.sb) return;
-      const { data: { session } } = await window.sb.auth.getSession();
-      if (session) {
-        window.location.replace('dashboard.html');
-      }
-    })();
+    });
   </script>
 </body>
 </html>
